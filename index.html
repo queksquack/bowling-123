@@ -184,9 +184,7 @@
             <button id="newLocalSessionBtn" type="button" class="hidden tap-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700">
               New Local Game
             </button>
-            <button id="addGameBtn" type="button" class="tap-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-sky-500/20 hover:bg-sky-500/30 text-sky-300 border border-sky-500/30">
-              + Add Game
-            </button>
+
           </div>
         </div>
 
@@ -227,6 +225,9 @@
             <p class="text-xs text-slate-400">High Pinfall (+3 PT) updates automatically once game scores are entered.</p>
           </div>
           <div class="flex items-center gap-2">
+            <button id="leaveGameBtn" type="button" class="tap-btn px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 border border-rose-500/30">
+              Leave Game
+            </button>
             <button id="nextGameBtn" type="button" class="tap-btn px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold bg-sky-500 hover:bg-sky-400 text-slate-950">
               Next Game →
             </button>
@@ -303,7 +304,10 @@
             <h2 class="text-base font-bold text-white"><span id="settleScopeTitle">Full Session</span> — ± Point Differences</h2>
             <p class="text-xs text-slate-400">Pairwise zero-sum settlement across all players.</p>
           </div>
-          <div class="flex items-center gap-2">
+          <div class="flex flex-wrap items-center gap-2">
+            <select id="settleSessionSelect" class="px-3 py-1.5 rounded-xl bg-slate-950 border border-slate-700 text-xs sm:text-sm text-slate-200 focus:outline-none focus:border-emerald-500">
+              <option value="current">Current Session</option>
+            </select>
             <select id="settleScopeSelect" class="px-3 py-1.5 rounded-xl bg-slate-950 border border-slate-700 text-xs sm:text-sm text-slate-200 focus:outline-none focus:border-emerald-500">
               <option value="session">Full Session (All Games)</option>
             </select>
@@ -482,6 +486,30 @@
     </div>
   </div>
 
+  <!-- Session Closure Summary Modal -->
+  <div id="sessionSummaryModal" class="hidden fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-2xl w-full max-h-[88vh] flex flex-col shadow-2xl overflow-hidden">
+      <div class="px-5 py-4 border-b border-slate-800 flex items-center justify-between gap-3">
+        <div>
+          <h3 id="summaryModalTitle" class="text-base font-bold text-white">Session Summary</h3>
+          <p id="summaryModalSubtitle" class="text-xs text-slate-400">Per-game and cumulative standings</p>
+        </div>
+        <button id="closeSummaryModalBtn" type="button" class="text-slate-400 hover:text-white text-xl leading-none px-2">&times;</button>
+      </div>
+      <div id="sessionSummaryBody" class="p-5 overflow-y-auto space-y-5 text-sm">
+        <!-- Rendered dynamically -->
+      </div>
+      <div class="px-5 py-3.5 border-t border-slate-800 flex flex-wrap items-center justify-end gap-2 bg-slate-950/50">
+        <button id="copyClosedSummaryBtn" type="button" class="px-4 py-2 rounded-xl bg-sky-500/20 hover:bg-sky-500/30 text-sky-300 border border-sky-500/30 text-xs sm:text-sm font-semibold">
+          Copy Summary
+        </button>
+        <button id="doneSummaryModalBtn" type="button" class="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs sm:text-sm font-bold">
+          Done
+        </button>
+      </div>
+    </div>
+  </div>
+
   <!-- Toast Notification -->
   <div id="toast" class="pointer-events-none fixed bottom-5 left-1/2 -translate-x-1/2 z-50 opacity-0 transition-opacity duration-200">
     <div id="toastInner" class="px-4 py-2.5 rounded-xl bg-slate-800 border border-slate-700 text-white text-xs sm:text-sm font-medium shadow-xl"></div>
@@ -579,6 +607,8 @@
       return {
         activeTab: 'live',
         selectedPlayerId: sess.roster[0] ? sess.roster[0].id : null,
+        localGameIndex: 0,
+        settleSessionId: 'current',
         settleScope: 'session',
         historyPlayerFilter: '',
         roomCode: '',
@@ -604,6 +634,8 @@
         return {
           activeTab: parsed.activeTab || 'live',
           selectedPlayerId: parsed.selectedPlayerId || (roster[0] ? roster[0].id : null),
+          localGameIndex: typeof parsed.localGameIndex === 'number' ? parsed.localGameIndex : 0,
+          settleSessionId: parsed.settleSessionId || 'current',
           settleScope: parsed.settleScope || 'session',
           roomCode: parsed.roomCode || '',
           currentSession: parsed.currentSession,
@@ -729,9 +761,7 @@
       sess.games = Array.isArray(sess.games) && sess.games.length > 0
         ? sess.games.map(g => ({ ...g, players: Array.isArray(g.players) ? g.players : [] }))
         : [{ gameNumber: 1, players: makeEmptyRosterPlayers(sess.roster) }];
-      const activeIdx = (typeof sess.activeGameIndex === 'number' && sess.activeGameIndex >= 0 && sess.activeGameIndex < sess.games.length)
-        ? sess.activeGameIndex
-        : sess.games.length - 1;
+      const activeIdx = Math.max(0, sess.games.length - 1);
 
       const existingById = fixedId ? sess.roster.find(p => p.id === fixedId) : null;
       const existingByName = sess.roster.find(p => p.name.trim().toLowerCase() === playerName.trim().toLowerCase());
@@ -834,6 +864,11 @@
 
         if (!hasAutoJoined) {
           hasAutoJoined = true;
+          const myLatest = state.selectedPlayerId ? getPlayerLatestGameIndex(state.selectedPlayerId) : -1;
+          if (myLatest !== -1) {
+            state.localGameIndex = myLatest;
+            renderAll();
+          }
           const alreadyIn = state.currentSession.roster.some(
             p => p.name.trim().toLowerCase() === myName.toLowerCase()
           );
@@ -975,17 +1010,53 @@
       return h2h;
     }
 
+    function getActiveGameIndex() {
+      const sess = state.currentSession;
+      const games = Array.isArray(sess.games) ? sess.games : [];
+      if (games.length === 0) return 0;
+      if (typeof state.localGameIndex !== 'number' || state.localGameIndex < 0 || state.localGameIndex >= games.length) {
+        state.localGameIndex = games.length - 1;
+      }
+      return state.localGameIndex;
+    }
+
     function getActiveGame() {
       const sess = state.currentSession;
-      if (sess.activeGameIndex < 0 || sess.activeGameIndex >= sess.games.length) {
-        sess.activeGameIndex = 0;
-      }
-      return sess.games[sess.activeGameIndex];
+      const idx = getActiveGameIndex();
+      return sess.games[idx];
+    }
+
+    function getPlayerLatestGameIndex(playerId) {
+      const games = (state.currentSession && Array.isArray(state.currentSession.games)) ? state.currentSession.games : [];
+      let latest = -1;
+      games.forEach((g, idx) => {
+        if ((g.players || []).some(p => p.id === playerId)) latest = idx;
+      });
+      return latest;
+    }
+
+    function isPlayerLeft(playerId) {
+      const roster = (state.currentSession && Array.isArray(state.currentSession.roster)) ? state.currentSession.roster : [];
+      const r = roster.find(x => x.id === playerId);
+      return Boolean(r && r.left);
+    }
+
+    function isPlayerLockedInGame(player, gameIdx) {
+      if (!player) return true;
+      if (player.locked) return true;
+      const latestIdx = getPlayerLatestGameIndex(player.id);
+      if (latestIdx !== -1 && gameIdx < latestIdx) return true;
+      if (isPlayerLeft(player.id) && gameIdx >= latestIdx) return true;
+      return false;
     }
 
     function isViewingLockedGame() {
+      const gIdx = getActiveGameIndex();
+      const activeGame = getActiveGame();
+      const p = (activeGame.players || []).find(x => x.id === state.selectedPlayerId);
+      if (p) return isPlayerLockedInGame(p, gIdx);
       const sess = state.currentSession;
-      return sess.games.length > 1 && sess.activeGameIndex < sess.games.length - 1;
+      return sess.games.length > 1 && gIdx < sess.games.length - 1;
     }
 
     function formatSigned(val) {
@@ -1039,9 +1110,6 @@
     // --- Rendering ---
     function renderTabs() {
       const sess = state.currentSession;
-      if (isViewingLockedGame()) {
-        sess.activeGameIndex = sess.games.length - 1;
-      }
       const activeGame = getActiveGame();
       document.querySelectorAll('.tab-btn').forEach(btn => {
         const isActive = btn.dataset.tab === state.activeTab;
@@ -1083,8 +1151,9 @@
 
       // Session Games Bar
       const gamesBar = document.getElementById('sessionGamesBar');
+      const activeGIdx = getActiveGameIndex();
       gamesBar.innerHTML = sess.games.map((g, idx) => {
-        const isActive = idx === sess.activeGameIndex;
+        const isActive = idx === activeGIdx;
         const totalPtsInGame = computeGameMetrics(g.players).reduce((s, p) => s + p.totalPts, 0);
         return `
           <div class="shrink-0 inline-flex items-center rounded-xl border overflow-hidden ${
@@ -1120,12 +1189,41 @@
       }).join('');
 
       // Focused Phone Controller
-      const isLocked = isViewingLockedGame();
       const activePlayer = computed.find(p => p.id === state.selectedPlayerId);
+      const isLocked = activePlayer ? isPlayerLockedInGame(activePlayer, activeGIdx) : true;
+      const leftSession = state.selectedPlayerId ? isPlayerLeft(state.selectedPlayerId) : false;
+
+      // Update Leave / Rejoin & Next Game buttons
+      const leaveBtn = document.getElementById('leaveGameBtn');
+      const nextBtn = document.getElementById('nextGameBtn');
+      if (leaveBtn) {
+        if (!state.selectedPlayerId || sess.roster.length === 0) {
+          leaveBtn.classList.add('hidden');
+        } else if (leftSession) {
+          leaveBtn.classList.remove('hidden');
+          leaveBtn.textContent = 'Rejoin Live Game';
+          leaveBtn.className = 'tap-btn px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 border border-emerald-500/40';
+        } else {
+          leaveBtn.classList.remove('hidden');
+          leaveBtn.textContent = 'Leave Game';
+          leaveBtn.className = 'tap-btn px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 border border-rose-500/30';
+        }
+      }
+      if (nextBtn) {
+        const canNext = Boolean(activePlayer && !isLocked && !leftSession);
+        nextBtn.disabled = !canNext;
+        nextBtn.classList.toggle('opacity-40', !canNext);
+        nextBtn.classList.toggle('cursor-not-allowed', !canNext);
+      }
+
       const controller = document.getElementById('phoneControllerContainer');
 
       if (!activePlayer) {
-        controller.innerHTML = `<p class="text-sm text-slate-400 text-center py-6">Add at least one player above to start scoring.</p>`;
+        if (leftSession) {
+          controller.innerHTML = `<p class="text-sm text-slate-400 text-center py-6">You left the session before Game ${activeGame.gameNumber}. Tap <strong class="text-emerald-400">Rejoin Live Game</strong> below to jump back in.</p>`;
+        } else {
+          controller.innerHTML = `<p class="text-sm text-slate-400 text-center py-6">Add at least one player above to start scoring.</p>`;
+        }
       } else {
         controller.innerHTML = `
           <div class="flex flex-wrap items-center justify-between gap-2 pb-4 border-b border-slate-800">
@@ -1142,7 +1240,7 @@
                 <p id="activePlayerSummaryText" class="text-xs text-slate-400">Game Total: <strong class="text-white">${activePlayer.totalPts} pts</strong> · Game Net <strong class="${signedClass(activePlayer.netDiff)}">${formatSigned(activePlayer.netDiff)}</strong></p>
               </div>
             </div>
-            ${!isLocked && (activeGame.players || []).length > 1 ? `
+            ${!isLocked && (activeGame.players || []).length > 1 && (!currentUser || activePlayer.id === currentUser.uid) ? `
               <button type="button" data-remove-player="${escapeHtml(activePlayer.id)}" class="px-2.5 py-1 rounded-lg text-xs text-rose-400 hover:bg-rose-500/10 border border-transparent hover:border-rose-500/30">
                 Remove Player
               </button>
@@ -1260,17 +1358,74 @@
       `).join('');
     }
 
+    function normalizeHistoricSessionForSettlement(histSess) {
+      const rosterMap = new Map();
+      const games = (histSess.games || []).map(g => {
+        const players = (g.results || []).map(r => {
+          const pid = r.id || r.name.trim();
+          if (!rosterMap.has(pid)) rosterMap.set(pid, { id: pid, name: r.name });
+          return {
+            id: pid,
+            name: r.name,
+            strikes: Number(r.strikes) || 0,
+            pin10: Number(r.pin10) || 0,
+            pinfall: (r.scoreNum !== null && r.scoreNum !== undefined) ? String(r.scoreNum) : ''
+          };
+        });
+        return { gameNumber: g.gameNumber, players };
+      });
+      return {
+        id: histSess.id,
+        name: histSess.name,
+        roster: Array.from(rosterMap.values()),
+        games
+      };
+    }
+
+    function getSelectedSettlementSession() {
+      const hasLiveRoom = !(currentUser && !state.roomCode);
+      const history = state.sessionsHistory || [];
+      if (state.settleSessionId && state.settleSessionId !== 'current') {
+        const found = history.find(h => h.id === state.settleSessionId);
+        if (found) return { sess: normalizeHistoricSessionForSettlement(found), isHistoric: true };
+      }
+      if (!hasLiveRoom && history.length > 0) {
+        const latest = history[history.length - 1];
+        state.settleSessionId = latest.id;
+        return { sess: normalizeHistoricSessionForSettlement(latest), isHistoric: true };
+      }
+      state.settleSessionId = 'current';
+      return { sess: state.currentSession, isHistoric: false };
+    }
+
     function renderSettlementTab() {
-      const needsRoom = Boolean(currentUser && !state.roomCode);
+      const hasLiveRoom = !(currentUser && !state.roomCode);
+      const history = state.sessionsHistory || [];
+      const showNoRoom = !hasLiveRoom && history.length === 0;
+
       const settleNoRoom = document.getElementById('settleNoRoomCard');
       const settleWs = document.getElementById('settleWorkspace');
-      if (settleNoRoom) settleNoRoom.classList.toggle('hidden', !needsRoom);
-      if (settleWs) settleWs.classList.toggle('hidden', needsRoom);
-      if (needsRoom) return;
+      if (settleNoRoom) settleNoRoom.classList.toggle('hidden', !showNoRoom);
+      if (settleWs) settleWs.classList.toggle('hidden', showNoRoom);
+      if (showNoRoom) return;
 
-      const sess = state.currentSession;
+      const sessionSelect = document.getElementById('settleSessionSelect');
+      if (sessionSelect) {
+        const sessionOpts = [];
+        if (hasLiveRoom) {
+          sessionOpts.push(`<option value="current">Current: ${escapeHtml(state.currentSession.name)}</option>`);
+        }
+        [...history].reverse().forEach(h => {
+          const gLen = (h.games || []).length;
+          sessionOpts.push(`<option value="${escapeHtml(h.id)}">Historic: ${escapeHtml(h.name)} (${gLen}G)</option>`);
+        });
+        sessionSelect.innerHTML = sessionOpts.join('');
+      }
+
+      const { sess } = getSelectedSettlementSession();
+      if (sessionSelect) sessionSelect.value = state.settleSessionId;
+
       const scopeSelect = document.getElementById('settleScopeSelect');
-
       const opts = [
         `<option value="session">Full ${escapeHtml(sess.name)} (${sess.games.length} Game${sess.games.length > 1 ? 's' : ''})</option>`,
         ...sess.games.map((g, idx) => `<option value="game_${idx}">Game ${g.gameNumber} Only</option>`)
@@ -1887,34 +2042,162 @@
       renderTabs();
     });
 
-    function addNewGameToSession() {
+    function advanceCurrentPlayerToNextGame() {
       const sess = state.currentSession;
-      if (sess.roster.length === 0) {
-        showToast('Add at least one player before starting the next game.');
-        return;
-      }
+      const gIdx = getActiveGameIndex();
       const activeGame = getActiveGame();
-      const missingPlayers = (activeGame.players || []).filter(
-        p => p.pinfall === '' || p.pinfall === null || p.pinfall === undefined || isNaN(Number(p.pinfall))
-      );
-      if (missingPlayers.length > 0) {
-        const names = missingPlayers.map(p => p.name).join(', ');
-        showToast(`Enter Final Game Score for all players in Game ${activeGame.gameNumber} first (missing: ${names}).`);
+      const playerId = state.selectedPlayerId;
+      if (!playerId) {
+        showToast('Select a player first.');
         return;
       }
-      const nextNum = sess.games.length > 0 ? Math.max(...sess.games.map(g => g.gameNumber)) + 1 : 1;
+      if (isPlayerLeft(playerId)) {
+        showToast('Rejoin the live game first before moving to the next game.');
+        return;
+      }
+      const p = (activeGame.players || []).find(x => x.id === playerId);
+      if (!p) {
+        showToast('Player is not in this game.');
+        return;
+      }
+      if (isPlayerLockedInGame(p, gIdx)) {
+        showToast(`Game ${activeGame.gameNumber} is already locked for ${p.name}.`);
+        return;
+      }
+      if (p.pinfall === '' || p.pinfall === null || p.pinfall === undefined || isNaN(Number(p.pinfall))) {
+        showToast(`Enter ${p.name}'s Final Game Score for Game ${activeGame.gameNumber} first.`);
+        return;
+      }
+
+      const nextIdx = gIdx + 1;
+      const nextNum = activeGame.gameNumber + 1;
+
       openConfirm(
-        `Start Game ${nextNum}?`,
-        `All scores for Game ${activeGame.gameNumber} are entered. Ready to lock Game ${activeGame.gameNumber} and start Game ${nextNum}?`,
+        `Move ${p.name} to Game ${nextNum}?`,
+        `Lock ${p.name}'s Game ${activeGame.gameNumber} score (${p.pinfall}) and move only ${p.name} to Game ${nextNum}? Other players can finish Game ${activeGame.gameNumber} at their own pace.`,
         () => {
-          sess.games.push({
-            gameNumber: nextNum,
-            players: makeEmptyRosterPlayers(sess.roster)
-          });
-          sess.activeGameIndex = sess.games.length - 1;
-          saveState(true);
+          const applyAdvance = (targetSess) => {
+            targetSess.games = Array.isArray(targetSess.games) ? targetSess.games : [];
+            if (!targetSess.games[gIdx]) return targetSess;
+            const curPlayers = targetSess.games[gIdx].players || [];
+            const curP = curPlayers.find(x => x.id === playerId);
+            if (curP) curP.locked = true;
+
+            if (!targetSess.games[nextIdx]) {
+              targetSess.games[nextIdx] = {
+                gameNumber: nextNum,
+                players: []
+              };
+            }
+            const nextPlayers = targetSess.games[nextIdx].players || (targetSess.games[nextIdx].players = []);
+            if (!nextPlayers.some(x => x.id === playerId)) {
+              nextPlayers.push({ id: p.id, name: p.name, strikes: 0, pin10: 0, pinfall: '', locked: false });
+            }
+            return targetSess;
+          };
+
+          applyAdvance(state.currentSession);
+          state.localGameIndex = nextIdx;
+          saveState(false);
+
+          if (db && state.roomCode) {
+            runTransaction(ref(db, `rooms/${state.roomCode}/currentSession`), (remoteSess) => {
+              return applyAdvance(remoteSess || state.currentSession);
+            }).catch(handleFirebaseWriteError);
+          }
+
           renderAll();
-          showToast(`Started Game ${nextNum} in ${sess.name}`);
+          showToast(`${p.name} moved to Game ${nextNum} (Game ${activeGame.gameNumber} locked)`);
+        }
+      );
+    }
+
+    function handleLeaveOrRejoinGame() {
+      const playerId = state.selectedPlayerId;
+      if (!playerId) return;
+      const sess = state.currentSession;
+      const rosterEntry = (sess.roster || []).find(x => x.id === playerId);
+      const playerName = rosterEntry ? rosterEntry.name : 'Player';
+
+      if (isPlayerLeft(playerId)) {
+        // Rejoin in the latest open game (or create next game if latest is already locked for this player)
+        const games = sess.games || [];
+        let targetIdx = Math.max(0, games.length - 1);
+        const existingInLatest = (games[targetIdx] && games[targetIdx].players || []).find(x => x.id === playerId);
+        if (existingInLatest && existingInLatest.locked) {
+          targetIdx = games.length;
+        }
+        const targetNum = (games[targetIdx] && games[targetIdx].gameNumber) || (games.length + 1);
+
+        const applyRejoin = (targetSess) => {
+          targetSess.roster = Array.isArray(targetSess.roster) ? targetSess.roster : [];
+          const r = targetSess.roster.find(x => x.id === playerId);
+          if (r) r.left = false;
+          else targetSess.roster.push({ id: playerId, name: playerName, left: false });
+
+          targetSess.games = Array.isArray(targetSess.games) ? targetSess.games : [];
+          if (!targetSess.games[targetIdx]) {
+            targetSess.games[targetIdx] = { gameNumber: targetNum, players: [] };
+          }
+          const gPlayers = targetSess.games[targetIdx].players || (targetSess.games[targetIdx].players = []);
+          if (!gPlayers.some(x => x.id === playerId)) {
+            gPlayers.push({ id: playerId, name: playerName, strikes: 0, pin10: 0, pinfall: '', locked: false });
+          }
+          return targetSess;
+        };
+
+        applyRejoin(state.currentSession);
+        state.localGameIndex = targetIdx;
+        saveState(false);
+        if (db && state.roomCode) {
+          runTransaction(ref(db, `rooms/${state.roomCode}/currentSession`), (remoteSess) => {
+            return applyRejoin(remoteSess || state.currentSession);
+          }).catch(handleFirebaseWriteError);
+        }
+        renderAll();
+        showToast(`${playerName} rejoined live in Game ${targetNum}`);
+        return;
+      }
+
+      // Leaving the game
+      const gIdx = getActiveGameIndex();
+      openConfirm(
+        `Leave Game — ${playerName}?`,
+        `${playerName}'s score will not be counted for subsequent games unless you rejoin later.`,
+        () => {
+          const applyLeave = (targetSess) => {
+            targetSess.roster = Array.isArray(targetSess.roster) ? targetSess.roster : [];
+            const r = targetSess.roster.find(x => x.id === playerId);
+            if (r) r.left = true;
+
+            targetSess.games = Array.isArray(targetSess.games) ? targetSess.games : [];
+            targetSess.games.forEach((g, idx) => {
+              if (idx === gIdx) {
+                const gp = (g.players || []).find(x => x.id === playerId);
+                if (gp) {
+                  const hasStats = (Number(gp.strikes) || 0) > 0 || (Number(gp.pin10) || 0) > 0 || (gp.pinfall !== '' && gp.pinfall !== null && gp.pinfall !== undefined);
+                  if (hasStats) {
+                    gp.locked = true;
+                  } else {
+                    g.players = (g.players || []).filter(x => x.id !== playerId);
+                  }
+                }
+              } else if (idx > gIdx) {
+                g.players = (g.players || []).filter(x => x.id !== playerId);
+              }
+            });
+            return targetSess;
+          };
+
+          applyLeave(state.currentSession);
+          saveState(false);
+          if (db && state.roomCode) {
+            runTransaction(ref(db, `rooms/${state.roomCode}/currentSession`), (remoteSess) => {
+              return applyLeave(remoteSess || state.currentSession);
+            }).catch(handleFirebaseWriteError);
+          }
+          renderAll();
+          showToast(`${playerName} left the game (won't count for next games until rejoined)`);
         }
       );
     }
@@ -1935,8 +2218,8 @@
       );
     });
 
-    document.getElementById('addGameBtn').addEventListener('click', addNewGameToSession);
-    document.getElementById('nextGameBtn').addEventListener('click', addNewGameToSession);
+    document.getElementById('nextGameBtn').addEventListener('click', advanceCurrentPlayerToNextGame);
+    document.getElementById('leaveGameBtn').addEventListener('click', handleLeaveOrRejoinGame);
 
     document.getElementById('addPlayerForm').addEventListener('submit', (e) => {
       e.preventDefault();
@@ -1944,7 +2227,7 @@
       const name = input.value.trim();
       if (!name) return;
       const sess = state.currentSession;
-      const activeIdx = sess.activeGameIndex || 0;
+      const activeIdx = getActiveGameIndex();
       const existingRoster = sess.roster.find(p => p.name.trim().toLowerCase() === name.toLowerCase());
       const id = existingRoster ? existingRoster.id : ('p_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6));
       if (!existingRoster) {
@@ -1966,7 +2249,7 @@
     document.getElementById('tab-live').addEventListener('click', (e) => {
       const selectGameBtn = e.target.closest('[data-select-game]');
       if (selectGameBtn) {
-        state.currentSession.activeGameIndex = Number(selectGameBtn.dataset.selectGame);
+        state.localGameIndex = Number(selectGameBtn.dataset.selectGame);
         saveState(false);
         renderAll();
         return;
@@ -1977,8 +2260,10 @@
         state.selectedPlayerId = selectBtn.dataset.selectPlayer;
         const chosen = state.currentSession.roster.find(x => x.id === state.selectedPlayerId);
         if (chosen) setRememberedName(chosen.name);
+        const latestIdx = getPlayerLatestGameIndex(state.selectedPlayerId);
+        if (latestIdx !== -1) state.localGameIndex = latestIdx;
         saveState(false);
-        renderLiveTab();
+        renderAll();
         return;
       }
 
@@ -1989,8 +2274,12 @@
           return;
         }
         const id = removeBtn.dataset.removePlayer;
+        if (currentUser && id !== currentUser.uid) {
+          showToast('You cannot remove another player.');
+          return;
+        }
         const sess = state.currentSession;
-        const activeIdx = sess.activeGameIndex || 0;
+        const activeIdx = getActiveGameIndex();
         const activeGame = getActiveGame();
         const p = (activeGame.players || []).find(x => x.id === id) || sess.roster.find(x => x.id === id);
         if (!p || (activeGame.players || []).length <= 1) return;
@@ -2016,7 +2305,7 @@
         const action = actionBtn.dataset.action;
         const id = actionBtn.dataset.id;
         const activeGame = getActiveGame();
-        const gIdx = state.currentSession.activeGameIndex;
+        const gIdx = getActiveGameIndex();
         const pIdx = activeGame.players.findIndex(x => x.id === id);
         if (pIdx === -1) return;
         const p = activeGame.players[pIdx];
@@ -2051,7 +2340,7 @@
       }
       const id = input.dataset.pinfallId;
       const activeGame = getActiveGame();
-      const gIdx = state.currentSession.activeGameIndex;
+      const gIdx = getActiveGameIndex();
       const pIdx = activeGame.players.findIndex(x => x.id === id);
       if (pIdx === -1) return;
       const p = activeGame.players[pIdx];
@@ -2124,6 +2413,8 @@
           const nextSessNum = sess.sessionNumber + 1;
           state.currentSession = defaultSession(nextSessNum);
           state.selectedPlayerId = null;
+          state.localGameIndex = 0;
+          state.settleSessionId = archivedSession.id;
           state.settleScope = 'session';
           const wasInRoom = Boolean(state.roomCode);
           saveState(true);
@@ -2131,12 +2422,123 @@
             disconnectRoom();
           }
           renderAll();
+          openSessionSummaryModal(archivedSession);
           showToast(`Saved ${archivedSession.name} to Lifetime${wasInRoom ? ' & closed room' : ''}!`);
         }
       );
     });
 
+    // Session Closure Summary Modal
+    let lastClosedSummaryText = '';
+    function openSessionSummaryModal(archivedSession) {
+      const modal = document.getElementById('sessionSummaryModal');
+      const titleEl = document.getElementById('summaryModalTitle');
+      const subEl = document.getElementById('summaryModalSubtitle');
+      const bodyEl = document.getElementById('sessionSummaryBody');
+      if (!modal || !bodyEl) return;
+
+      const norm = normalizeHistoricSessionForSettlement(archivedSession);
+      const cumRows = computeSessionCumulative(norm).sort((a, b) => b.netDiff - a.netDiff || b.totalPts - a.totalPts);
+
+      titleEl.textContent = `Room Closed — ${archivedSession.name}`;
+      subEl.textContent = `${(archivedSession.games || []).length} Game(s) · Saved to Lifetime & Trends`;
+
+      const cumTableHtml = `
+        <div class="space-y-2">
+          <h4 class="text-xs font-bold uppercase tracking-wider text-emerald-400">Cumulative Session Standings</h4>
+          <div class="overflow-x-auto rounded-xl border border-slate-800">
+            <table class="w-full text-left border-collapse text-xs sm:text-sm">
+              <thead>
+                <tr class="bg-slate-950/70 border-b border-slate-800 text-[11px] uppercase text-slate-400">
+                  <th class="py-2 px-3">Player</th>
+                  <th class="py-2 px-2 text-center">Strikes</th>
+                  <th class="py-2 px-2 text-center">Pin 10</th>
+                  <th class="py-2 px-2 text-center">Pinfall</th>
+                  <th class="py-2 px-2 text-right">Total Pts</th>
+                  <th class="py-2 px-3 text-right">Net ±</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-800/70">
+                ${cumRows.map(p => `
+                  <tr>
+                    <td class="py-2 px-3 font-semibold text-white">${escapeHtml(p.name)}</td>
+                    <td class="py-2 px-2 text-center text-emerald-300">${p.strikes}</td>
+                    <td class="py-2 px-2 text-center text-amber-300">${p.pin10}</td>
+                    <td class="py-2 px-2 text-center text-slate-300">${p.pinfallGames > 0 ? p.totalPinfall : '—'}</td>
+                    <td class="py-2 px-2 text-right font-bold text-white">${p.totalPts}</td>
+                    <td class="py-2 px-3 text-right font-extrabold ${signedClass(p.netDiff)}">${formatSigned(p.netDiff)}</td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      `;
+
+      const perGameHtml = (archivedSession.games || []).map(g => {
+        const rows = [...(g.results || [])].sort((a, b) => b.totalPts - a.totalPts);
+        return `
+          <div class="space-y-1.5">
+            <h4 class="text-xs font-bold uppercase tracking-wider text-sky-400">Game ${g.gameNumber}</h4>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+              ${rows.map(r => `
+                <div class="flex items-center justify-between bg-slate-950/70 border border-slate-800 rounded-xl px-3 py-2 text-xs">
+                  <div>
+                    <span class="font-semibold text-white">${escapeHtml(r.name)}</span>
+                    <span class="text-slate-400 ml-1">(${r.strikes}X, ${r.pin10} P10${r.scoreNum !== null && r.scoreNum !== undefined ? `, Score ${r.scoreNum}` : ''}${r.isHighPinfall ? ' ★' : ''})</span>
+                  </div>
+                  <div class="flex items-center gap-2 shrink-0">
+                    <span class="text-slate-300 font-medium">${r.totalPts} pt</span>
+                    <span class="font-bold ${signedClass(r.netDiff)}">${formatSigned(r.netDiff)}</span>
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      bodyEl.innerHTML = cumTableHtml + `<div class="space-y-3"><h4 class="text-xs font-bold uppercase tracking-wider text-slate-400">Per-Game Breakdown</h4>${perGameHtml}</div>`;
+
+      lastClosedSummaryText = [
+        `🎳 1-2-3 Bowling — ${archivedSession.name} (${(archivedSession.games || []).length} Games)`,
+        '',
+        'CUMULATIVE STANDINGS:',
+        ...cumRows.map(p => `${p.name}: ${p.totalPts} pts (${formatSigned(p.netDiff)}) | ${p.strikes}X, ${p.pin10} P10, Pinfall ${p.pinfallGames > 0 ? p.totalPinfall : '—'}`),
+        '',
+        'PER-GAME BREAKDOWN:',
+        ...(archivedSession.games || []).flatMap(g => [
+          `Game ${g.gameNumber}:`,
+          ...[...(g.results || [])].sort((a, b) => b.totalPts - a.totalPts).map(r => `  ${r.name}: ${r.totalPts} pts (${formatSigned(r.netDiff)}) | ${r.strikes}X, ${r.pin10} P10, Score ${r.scoreNum ?? '—'}`)
+        ])
+      ].join('\n');
+
+      modal.classList.remove('hidden');
+    }
+
+    document.getElementById('closeSummaryModalBtn').addEventListener('click', () => {
+      document.getElementById('sessionSummaryModal').classList.add('hidden');
+    });
+    document.getElementById('doneSummaryModalBtn').addEventListener('click', () => {
+      document.getElementById('sessionSummaryModal').classList.add('hidden');
+    });
+    document.getElementById('copyClosedSummaryBtn').addEventListener('click', () => {
+      if (!lastClosedSummaryText) return;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(lastClosedSummaryText).then(() => showToast('Copied full session summary!')).catch(() => fallbackCopy(lastClosedSummaryText));
+      } else {
+        fallbackCopy(lastClosedSummaryText);
+      }
+    });
+
     // Settlement Tab Listeners
+    document.getElementById('settleSessionSelect').addEventListener('change', (e) => {
+      state.settleSessionId = e.target.value;
+      state.settleScope = 'session';
+      saveState(false);
+      renderSettlementTab();
+    });
+
     document.getElementById('settleScopeSelect').addEventListener('change', (e) => {
       state.settleScope = e.target.value;
       saveState(false);
@@ -2144,7 +2546,7 @@
     });
 
     document.getElementById('copySettlementBtn').addEventListener('click', () => {
-      const sess = state.currentSession;
+      const { sess } = getSelectedSettlementSession();
       let lines = [];
       if (state.settleScope === 'session') {
         const rows = computeSessionCumulative(sess).sort((a, b) => b.totalPts - a.totalPts);
