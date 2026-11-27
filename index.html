@@ -294,25 +294,19 @@
     <!-- TAB 2: SETTLEMENT (±) -->
     <section id="tab-settlement" class="hidden space-y-5">
       <div id="settleNoRoomCard" class="hidden bg-slate-900/90 border border-slate-800 rounded-2xl p-8 text-center space-y-2">
-        <h2 class="text-base font-bold text-white">Join a Room</h2>
-        <p class="text-xs sm:text-sm text-slate-400">Connect to a live room in the <strong class="text-emerald-400">Live Session</strong> tab to view ± settlement.</p>
+        <h2 id="settleEmptyTitle" class="text-base font-bold text-white">No Ended Session Yet</h2>
+        <p id="settleEmptyText" class="text-xs sm:text-sm text-slate-400">Finish a session and close the room — its ± settlement will show up here.</p>
       </div>
       <div id="settleWorkspace" class="space-y-5">
       <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-4 sm:p-5 space-y-4">
         <div class="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h2 class="text-base font-bold text-white"><span id="settleScopeTitle">Full Session</span> — ± Point Differences</h2>
-            <p class="text-xs text-slate-400">Pairwise zero-sum settlement across all players.</p>
+            <h2 class="text-base font-bold text-white"><span id="settleScopeTitle">Most Recent Game</span> — ± Point Differences</h2>
+            <p id="settleScopeSubtitle" class="text-xs text-slate-400">Most recent ended session · pairwise zero-sum settlement across all players.</p>
           </div>
           <div class="flex flex-wrap items-center gap-2">
-            <select id="settleSessionSelect" class="px-3 py-1.5 rounded-xl bg-slate-950 border border-slate-700 text-xs sm:text-sm text-slate-200 focus:outline-none focus:border-emerald-500">
-              <option value="current">Current Session</option>
-            </select>
-            <select id="settleScopeSelect" class="px-3 py-1.5 rounded-xl bg-slate-950 border border-slate-700 text-xs sm:text-sm text-slate-200 focus:outline-none focus:border-emerald-500">
-              <option value="session">Full Session (All Games)</option>
-            </select>
-            <button id="copySettlementBtn" type="button" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700">
-              Copy Summary
+            <button id="exportSettlementBtn" type="button" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-emerald-500 hover:bg-emerald-400 text-slate-950 border border-emerald-500">
+              Export
             </button>
           </div>
         </div>
@@ -382,6 +376,22 @@
           <div id="trendsEmptyState" class="hidden absolute inset-0 flex items-center justify-center text-center p-4">
             <p class="text-sm text-slate-400">No saved sessions yet. Click <span class="text-emerald-400 font-medium">Save Session to Lifetime</span> in the Live Session tab to start tracking trends.</p>
           </div>
+        </div>
+      </div>
+
+      <!-- Inspect an Individual Game -->
+      <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-4 sm:p-5 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 class="text-sm font-semibold text-white">Inspect an Individual Game</h3>
+            <p class="text-xs text-slate-400">Pick any saved game to see its scores and running cumulative totals.</p>
+          </div>
+          <select id="historyGameSelect" class="px-3 py-1.5 rounded-xl bg-slate-950 border border-slate-700 text-xs sm:text-sm text-slate-200 focus:outline-none focus:border-emerald-500">
+            <option value="">Select a game…</option>
+          </select>
+        </div>
+        <div id="historyGameDetail" class="space-y-3">
+          <!-- Rendered dynamically -->
         </div>
       </div>
 
@@ -501,12 +511,34 @@
       </div>
       <div class="px-5 py-3.5 border-t border-slate-800 flex flex-wrap items-center justify-end gap-2 bg-slate-950/50">
         <button id="copyClosedSummaryBtn" type="button" class="px-4 py-2 rounded-xl bg-sky-500/20 hover:bg-sky-500/30 text-sky-300 border border-sky-500/30 text-xs sm:text-sm font-semibold">
-          Copy Summary
+          Export
         </button>
         <button id="doneSummaryModalBtn" type="button" class="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs sm:text-sm font-bold">
           Done
         </button>
       </div>
+    </div>
+  </div>
+
+  <!-- Shared Export Menu -->
+  <div id="exportMenu" class="hidden fixed z-[60] w-72 bg-slate-900 border border-slate-700 rounded-2xl shadow-2xl overflow-hidden">
+    <div class="px-4 py-3 border-b border-slate-800">
+      <p class="text-sm font-semibold text-white">Export session</p>
+      <p id="exportMenuSubtitle" class="text-xs text-slate-400">Choose a format</p>
+    </div>
+    <div class="p-2">
+      <button type="button" data-export-kind="gif" class="w-full text-left px-3 py-2.5 rounded-xl hover:bg-slate-800 text-sm text-slate-200">
+        <span class="font-semibold text-white">Animated GIF</span>
+        <span class="block text-xs text-slate-400">Game-by-game scores, ending on the final summary</span>
+      </button>
+      <button type="button" data-export-kind="table" class="w-full text-left px-3 py-2.5 rounded-xl hover:bg-slate-800 text-sm text-slate-200">
+        <span class="font-semibold text-white">Games table (PNG)</span>
+        <span class="block text-xs text-slate-400">Every game side by side, final column is cumulative points</span>
+      </button>
+      <button type="button" data-export-kind="summary" class="w-full text-left px-3 py-2.5 rounded-xl hover:bg-slate-800 text-sm text-slate-200">
+        <span class="font-semibold text-white">Session summary (PNG)</span>
+        <span class="block text-xs text-slate-400">Overall standings for the whole session</span>
+      </button>
     </div>
   </div>
 
@@ -611,6 +643,8 @@
         settleSessionId: 'current',
         settleScope: 'session',
         historyPlayerFilter: '',
+        historyGameKey: '',
+        playerAliases: {},
         roomCode: '',
         currentSession: sess,
         sessionsHistory: []
@@ -637,6 +671,9 @@
           localGameIndex: typeof parsed.localGameIndex === 'number' ? parsed.localGameIndex : 0,
           settleSessionId: parsed.settleSessionId || 'current',
           settleScope: parsed.settleScope || 'session',
+          historyPlayerFilter: parsed.historyPlayerFilter || '',
+          historyGameKey: parsed.historyGameKey || '',
+          playerAliases: (parsed.playerAliases && typeof parsed.playerAliases === 'object') ? parsed.playerAliases : {},
           roomCode: parsed.roomCode || '',
           currentSession: parsed.currentSession,
           sessionsHistory: Array.isArray(parsed.sessionsHistory) ? parsed.sessionsHistory : []
@@ -648,6 +685,7 @@
 
     let state = loadState();
     let trendsChartInstance = null;
+    let nameToIdCache = null;
     const historySessionViewMode = {};
     let confirmCallback = null;
     let activeRoomRef = null;
@@ -689,6 +727,7 @@
     }
 
     function saveState(syncToCloud = true) {
+      nameToIdCache = null;
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
       } catch (e) { /* ignore */ }
@@ -841,6 +880,7 @@
             sess.games = Array.isArray(sess.games) && sess.games.length > 0
               ? sess.games.map(g => ({ ...g, players: Array.isArray(g.players) ? g.players : [] }))
               : [{ gameNumber: 1, players: makeEmptyRosterPlayers(sess.roster) }];
+            recordRosterNameAliases(state.currentSession.roster, sess.roster);
             state.currentSession = sess;
             const myMatch = sess.roster.find(p => p.name.trim().toLowerCase() === myName.toLowerCase());
             if (sess.roster.some(p => p.id === keepSelected)) {
@@ -1359,12 +1399,86 @@
       `).join('');
     }
 
+    // --- Player identity: stats group by UUID (player id), not by display name ---
+    // A player keeps the same id (Firebase UID, or the generated local id) even
+    // when they change their display name. `playerAliases` maps old display
+    // names (lowercased) to ids so legacy saved games that carry no id can
+    // still be attributed to the right player after a rename.
+    function recordPlayerAlias(id, oldName) {
+      if (!id || !oldName) return;
+      const key = String(oldName).trim().toLowerCase();
+      if (!key) return;
+      if (!state.playerAliases) state.playerAliases = {};
+      if (!state.playerAliases[key]) state.playerAliases[key] = String(id);
+      nameToIdCache = null;
+    }
+
+    // Display name -> player id, built from the live roster, every name ever
+    // seen attached to an id in saved games, and explicit rename aliases
+    // (aliases win — they are the recorded rename history).
+    function getNameToIdMap() {
+      if (nameToIdCache) return nameToIdCache;
+      const map = new Map();
+      (state.currentSession.roster || []).forEach(p => {
+        if (p.name) map.set(p.name.trim().toLowerCase(), String(p.id));
+      });
+      (state.sessionsHistory || []).forEach(s => (s.games || []).forEach(g => (g.results || []).forEach(r => {
+        if (r.id && r.name) map.set(r.name.trim().toLowerCase(), String(r.id));
+      })));
+      if (state.playerAliases) {
+        Object.entries(state.playerAliases).forEach(([n, id]) => map.set(n, String(id)));
+      }
+      nameToIdCache = map;
+      return map;
+    }
+
+    function playerKeyForResult(r) {
+      if (!r) return 'name:unknown';
+      if (r.id) return String(r.id);
+      const nameKey = (r.name || '').trim().toLowerCase();
+      if (nameKey) {
+        const hit = getNameToIdMap().get(nameKey);
+        if (hit) return hit;
+      }
+      return 'name:' + (r.name || '').trim();
+    }
+
+    // Latest display name per player key, scanning games newest-first.
+    function buildPlayerIdentityMaps(allGames) {
+      const keyToLatestName = new Map();
+      const keysInOrder = [];
+      for (let i = allGames.length - 1; i >= 0; i--) {
+        const g = allGames[i];
+        (g.results || []).forEach(r => {
+          const key = playerKeyForResult(r);
+          if (!keyToLatestName.has(key)) {
+            keyToLatestName.set(key, (r.name || '').trim());
+            keysInOrder.push(key);
+          }
+        });
+      }
+      return { keyToLatestName, keysInOrder };
+    }
+
+    function recordRosterNameAliases(prevRoster, nextRoster) {
+      if (!Array.isArray(prevRoster) || !Array.isArray(nextRoster)) return;
+      const prevById = new Map(prevRoster.map(p => [String(p.id), (p.name || '').trim()]));
+      nextRoster.forEach(p => {
+        const oldName = prevById.get(String(p.id));
+        const newName = (p.name || '').trim();
+        if (oldName && newName && oldName.toLowerCase() !== newName.toLowerCase()) {
+          recordPlayerAlias(p.id, oldName);
+        }
+      });
+    }
+
     function normalizeHistoricSessionForSettlement(histSess) {
       const rosterMap = new Map();
       const games = (histSess.games || []).map(g => {
         const players = (g.results || []).map(r => {
-          const pid = r.id || r.name.trim();
+          const pid = playerKeyForResult(r);
           if (!rosterMap.has(pid)) rosterMap.set(pid, { id: pid, name: r.name });
+          else rosterMap.get(pid).name = r.name;
           return {
             id: pid,
             name: r.name,
@@ -1383,73 +1497,85 @@
       };
     }
 
-    function getSelectedSettlementSession() {
-      const hasLiveRoom = !(currentUser && !state.roomCode);
+    // A game is concluded when every player has a final game score entered.
+    function isGameConcluded(game) {
+      if (!game) return false;
+      const players = Array.isArray(game.players) ? game.players : (Array.isArray(game.results) ? game.results : []);
+      if (players.length === 0) return false;
+      return players.every(p => {
+        if (p.pinfall !== undefined) return p.pinfall !== '' && p.pinfall !== null && !isNaN(Number(p.pinfall));
+        return p.scoreNum !== null && p.scoreNum !== undefined;
+      });
+    }
+
+    // Settlement shows only the most recent ENDED session: a session ends
+    // when the host closes the room, which saves it to lifetime history.
+    // A live session still in progress is not shown here.
+    function getMostRecentEndedSession() {
       const history = state.sessionsHistory || [];
-      if (state.settleSessionId && state.settleSessionId !== 'current') {
-        const found = history.find(h => h.id === state.settleSessionId);
-        if (found) return { sess: normalizeHistoricSessionForSettlement(found), isHistoric: true };
-      }
-      if (!hasLiveRoom && history.length > 0) {
-        const latest = history[history.length - 1];
-        state.settleSessionId = latest.id;
-        return { sess: normalizeHistoricSessionForSettlement(latest), isHistoric: true };
-      }
-      state.settleSessionId = 'current';
-      return { sess: state.currentSession, isHistoric: false };
+      if (history.length === 0) return null;
+      return history[history.length - 1];
+    }
+
+    // Normalized session shape for exports: concluded games only, players in
+    // computeGameMetrics shape, cumulative via computeSessionCumulative.
+    function normalizeSessionForExport(sess, isHistoric) {
+      const games = (sess.games || [])
+        .map((g, idx) => {
+          const players = isHistoric
+            ? (g.results || []).map(r => ({
+                id: playerKeyForResult(r),
+                name: r.name,
+                strikes: r.strikes,
+                pin10: r.pin10,
+                pinfall: (r.scoreNum !== null && r.scoreNum !== undefined) ? String(r.scoreNum) : ''
+              }))
+            : (g.players || []);
+          return { gameNumber: g.gameNumber || (idx + 1), players, _concluded: isGameConcluded(g) };
+        })
+        .filter(g => g._concluded)
+        .map(({ _concluded, ...g }) => g);
+      const rosterMap = new Map();
+      games.forEach(g => g.players.forEach(p => {
+        if (!rosterMap.has(p.id)) rosterMap.set(p.id, { id: p.id, name: p.name });
+        else rosterMap.get(p.id).name = p.name;
+      }));
+      return {
+        id: sess.id,
+        name: sess.name,
+        timestamp: sess.timestamp || null,
+        roster: Array.from(rosterMap.values()),
+        games
+      };
     }
 
     function renderSettlementTab() {
-      const hasLiveRoom = !(currentUser && !state.roomCode);
-      const history = state.sessionsHistory || [];
-      const showNoRoom = !hasLiveRoom && history.length === 0;
+      const sess = getMostRecentEndedSession();
 
       const settleNoRoom = document.getElementById('settleNoRoomCard');
       const settleWs = document.getElementById('settleWorkspace');
-      if (settleNoRoom) settleNoRoom.classList.toggle('hidden', !showNoRoom);
-      if (settleWs) settleWs.classList.toggle('hidden', showNoRoom);
-      if (showNoRoom) return;
-
-      const sessionSelect = document.getElementById('settleSessionSelect');
-      if (sessionSelect) {
-        const sessionOpts = [];
-        if (hasLiveRoom) {
-          sessionOpts.push(`<option value="current">Current: ${escapeHtml(state.currentSession.name)}</option>`);
+      const emptyTitle = document.getElementById('settleEmptyTitle');
+      const emptyText = document.getElementById('settleEmptyText');
+      if (!sess) {
+        if (settleNoRoom) {
+          settleNoRoom.classList.remove('hidden');
+          if (emptyTitle) emptyTitle.textContent = 'No Ended Session Yet';
+          if (emptyText) emptyText.textContent = 'Finish a session and close the room — its ± settlement will show up here.';
         }
-        [...history].reverse().forEach(h => {
-          const gLen = (h.games || []).length;
-          sessionOpts.push(`<option value="${escapeHtml(h.id)}">Historic: ${escapeHtml(h.name)} (${gLen}G)</option>`);
-        });
-        sessionSelect.innerHTML = sessionOpts.join('');
+        if (settleWs) settleWs.classList.add('hidden');
+        return;
       }
+      if (settleNoRoom) settleNoRoom.classList.add('hidden');
+      if (settleWs) settleWs.classList.remove('hidden');
 
-      const { sess } = getSelectedSettlementSession();
-      if (sessionSelect) sessionSelect.value = state.settleSessionId;
-
-      const scopeSelect = document.getElementById('settleScopeSelect');
-      const opts = [
-        `<option value="session">Full ${escapeHtml(sess.name)} (${sess.games.length} Game${sess.games.length > 1 ? 's' : ''})</option>`,
-        ...sess.games.map((g, idx) => `<option value="game_${idx}">Game ${g.gameNumber} Only</option>`)
-      ];
-      scopeSelect.innerHTML = opts.join('');
-      if (state.settleScope !== 'session' && !sess.games[Number(state.settleScope.replace('game_', ''))]) {
-        state.settleScope = 'session';
-      }
-      scopeSelect.value = state.settleScope;
-
-      let rows = [];
-      let title = '';
-      if (state.settleScope === 'session') {
-        title = `${sess.name} (${sess.games.length} Game${sess.games.length > 1 ? 's' : ''})`;
-        rows = computeSessionCumulative(sess).sort((a, b) => b.totalPts - a.totalPts);
-      } else {
-        const gIdx = Number(state.settleScope.replace('game_', '')) || 0;
-        const g = sess.games[gIdx] || sess.games[0];
-        title = `${sess.name} · Game ${g.gameNumber}`;
-        rows = computeGameMetrics(g.players).sort((a, b) => b.totalPts - a.totalPts);
-      }
-
-      document.getElementById('settleScopeTitle').textContent = title;
+      const norm = normalizeHistoricSessionForSettlement(sess);
+      const rows = computeSessionCumulative(norm).sort((a, b) => b.totalPts - a.totalPts);
+      const dateStr = sess.timestamp
+        ? new Date(sess.timestamp).toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })
+        : '';
+      document.getElementById('settleScopeTitle').textContent = `${sess.name} (${norm.games.length} Game${norm.games.length > 1 ? 's' : ''})`;
+      const subtitleEl = document.getElementById('settleScopeSubtitle');
+      if (subtitleEl) subtitleEl.textContent = `Most recent ended session${dateStr ? ' · ' + dateStr : ''} · Pairwise zero-sum settlement across all players.`;
 
       const cards = document.getElementById('settlementCards');
       cards.innerHTML = rows.map((p, idx) => `
@@ -1463,10 +1589,7 @@
               ${p.strikes} Strike (${p.strikes * 1}) · ${p.pin10} Pin 10 (${p.pin10 * 2}) · High (${p.highPinfallPts})
             </p>
             <p class="text-xs text-slate-400 mt-0.5">
-              ${state.settleScope === 'session'
-                ? `Total Pinfall: <strong class="text-slate-200">${p.pinfallGames > 0 ? p.totalPinfall : '—'}</strong>`
-                : `Game Score: <strong class="text-slate-200">${p.scoreNum !== null ? p.scoreNum : 'Not entered'}</strong>`
-              }
+              Total Pinfall: <strong class="text-slate-200">${p.pinfallGames > 0 ? p.totalPinfall : '—'}</strong>
             </p>
           </div>
           <div class="text-right shrink-0">
@@ -1482,21 +1605,17 @@
         return;
       }
       const headerCells = rows.map(c => `<th class="py-2.5 px-3 text-slate-300 font-semibold">${escapeHtml(c.name)}</th>`).join('');
-      const sessionH2H = state.settleScope === 'session' ? computeSessionHeadToHead(sess) : null;
+      const sessionH2H = computeSessionHeadToHead(norm);
       const bodyRows = rows.map(rowP => {
         const cells = rows.map(colP => {
           if (rowP.id === colP.id) {
             return `<td class="py-2.5 px-3 text-slate-600 bg-slate-950/40">—</td>`;
           }
-          if (sessionH2H) {
-            const val = sessionH2H[rowP.id] ? sessionH2H[rowP.id][colP.id] : undefined;
-            if (val === undefined) {
-              return `<td class="py-2.5 px-3 text-slate-600">—</td>`;
-            }
-            return `<td class="py-2.5 px-3 font-bold ${signedClass(val)}">${formatSigned(val)}</td>`;
+          const val = sessionH2H[rowP.id] ? sessionH2H[rowP.id][colP.id] : undefined;
+          if (val === undefined) {
+            return `<td class="py-2.5 px-3 text-slate-600">—</td>`;
           }
-          const diff = rowP.totalPts - colP.totalPts;
-          return `<td class="py-2.5 px-3 font-bold ${signedClass(diff)}">${formatSigned(diff)}</td>`;
+          return `<td class="py-2.5 px-3 font-bold ${signedClass(val)}">${formatSigned(val)}</td>`;
         }).join('');
         return `
           <tr class="border-t border-slate-800/70">
@@ -1519,30 +1638,316 @@
       `;
     }
 
+    // --- Session exports: animated GIF, games table PNG, summary PNG ---
+    function signedColor(val) {
+      return val > 0 ? '#34d399' : val < 0 ? '#fb7185' : '#cbd5e1';
+    }
+
+    function safeFileName(name) {
+      return String(name || 'bowling-session').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'bowling-session';
+    }
+
+    function downloadBlob(blob, filename) {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+
+    // Draws a dark-themed scoreboard table to a canvas. headers: [{text, align}],
+    // rows: arrays of cells {text, align, bold, color}. Returns the canvas.
+    function renderTableCanvas({ title, subtitle, headers, rows, scale = 2 }) {
+      const S = scale;
+      const pad = 28;
+      const titleH = 34;
+      const subH = subtitle ? 22 : 0;
+      const gapAfterTitle = 18;
+      const headerH = 46;
+      const rowH = 44;
+      const meas = document.createElement('canvas').getContext('2d');
+      meas.font = '700 15px Inter, system-ui, sans-serif';
+      const minW = headers.map((h, i) => {
+        let w = meas.measureText(h.text).width + 28;
+        rows.forEach(r => {
+          const c = r[i];
+          if (c) w = Math.max(w, meas.measureText(String(c.text)).width + 28);
+        });
+        return Math.max(w, i === 0 ? 170 : 64);
+      });
+      const totalW = Math.max(minW.reduce((a, b) => a + b, 0) + pad * 2, 560);
+      const height = pad + titleH + subH + gapAfterTitle + headerH + rows.length * rowH + pad;
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.round(totalW * S);
+      canvas.height = Math.round(height * S);
+      const ctx = canvas.getContext('2d');
+      ctx.scale(S, S);
+      ctx.textBaseline = 'middle';
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(0, 0, totalW, height);
+      ctx.fillStyle = '#f8fafc';
+      ctx.font = '800 26px Inter, system-ui, sans-serif';
+      ctx.textAlign = 'left';
+      ctx.fillText(title, pad, pad + titleH / 2);
+      let y = pad + titleH;
+      if (subtitle) {
+        ctx.fillStyle = '#94a3b8';
+        ctx.font = '400 15px Inter, system-ui, sans-serif';
+        ctx.fillText(subtitle, pad, y + subH / 2);
+        y += subH;
+      }
+      y += gapAfterTitle;
+      const availW = totalW - pad * 2;
+      const colW = [...minW];
+      const extra = availW - colW.reduce((a, b) => a + b, 0);
+      if (extra > 0) colW[0] += extra;
+      const colX = [];
+      let cx = pad;
+      colW.forEach(w => { colX.push(cx); cx += w; });
+      const rightEdge = pad + availW;
+      ctx.font = '700 12px Inter, system-ui, sans-serif';
+      ctx.fillStyle = '#94a3b8';
+      headers.forEach((h, i) => {
+        const align = h.align || 'left';
+        const x = align === 'right' ? colX[i] + colW[i] - 8 : align === 'center' ? colX[i] + colW[i] / 2 : colX[i] + 8;
+        ctx.textAlign = align;
+        ctx.fillText(h.text.toUpperCase(), x, y + headerH / 2);
+      });
+      ctx.strokeStyle = 'rgba(148,163,184,0.25)';
+      ctx.beginPath();
+      ctx.moveTo(pad, y + headerH);
+      ctx.lineTo(rightEdge, y + headerH);
+      ctx.stroke();
+      y += headerH;
+      rows.forEach((r, ri) => {
+        r.forEach((c, i) => {
+          ctx.fillStyle = c.color || '#f1f5f9';
+          ctx.font = `${c.bold ? 700 : 400} 15px Inter, system-ui, sans-serif`;
+          const align = c.align || 'left';
+          const x = align === 'right' ? colX[i] + colW[i] - 8 : align === 'center' ? colX[i] + colW[i] / 2 : colX[i] + 8;
+          ctx.textAlign = align;
+          ctx.fillText(String(c.text), x, y + rowH / 2);
+        });
+        if (ri < rows.length - 1) {
+          ctx.strokeStyle = 'rgba(148,163,184,0.12)';
+          ctx.beginPath();
+          ctx.moveTo(pad, y + rowH);
+          ctx.lineTo(rightEdge, y + rowH);
+          ctx.stroke();
+        }
+        y += rowH;
+      });
+      ctx.textAlign = 'left';
+      return canvas;
+    }
+
+    // Fits a scoreboard canvas into a fixed 900x560 frame for the GIF.
+    function frameCanvasForGif(tableCanvas) {
+      const c = document.createElement('canvas');
+      c.width = 900;
+      c.height = 560;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(0, 0, 900, 560);
+      const s = Math.min(900 / tableCanvas.width, 560 / tableCanvas.height);
+      const w = tableCanvas.width * s;
+      const h = tableCanvas.height * s;
+      ctx.drawImage(tableCanvas, (900 - w) / 2, (560 - h) / 2, w, h);
+      return c;
+    }
+
+    function loadGifJs() {
+      return new Promise((resolve, reject) => {
+        if (window.GIF) return resolve(window.GIF);
+        const s = document.createElement('script');
+        s.src = 'https://cdnjs.cloudflare.com/ajax/libs/gif.js/0.2.0/gif.js';
+        s.onload = () => (window.GIF ? resolve(window.GIF) : reject(new Error('GIF library failed to load')));
+        s.onerror = () => reject(new Error('GIF library failed to load'));
+        document.head.appendChild(s);
+      });
+    }
+
+    function gameScoreRows(rows) {
+      return rows.map(p => ([
+        { text: p.name, align: 'left', bold: true },
+        { text: String(p.strikes), align: 'center' },
+        { text: String(p.pin10), align: 'center' },
+        { text: p.scoreNum !== null && p.scoreNum !== undefined ? String(p.scoreNum) : '—', align: 'center' },
+        { text: String(p.totalPts), align: 'right', bold: true },
+        { text: formatSigned(p.netDiff), align: 'right', bold: true, color: signedColor(p.netDiff) }
+      ]));
+    }
+
+    function summaryRows(cum) {
+      return cum.map(p => ([
+        { text: p.name, align: 'left', bold: true },
+        { text: String(p.totalPts), align: 'right', bold: true },
+        { text: formatSigned(p.netDiff), align: 'right', bold: true, color: signedColor(p.netDiff) },
+        { text: String(p.strikes), align: 'center' },
+        { text: String(p.pin10), align: 'center' },
+        { text: p.pinfallGames > 0 ? String(p.totalPinfall) : '—', align: 'center' }
+      ]));
+    }
+
+    const GAME_SCORE_HEADERS = [
+      { text: 'Player', align: 'left' },
+      { text: 'Strikes', align: 'center' },
+      { text: 'Pin 10', align: 'center' },
+      { text: 'Score', align: 'center' },
+      { text: 'Pts', align: 'right' },
+      { text: 'Net ±', align: 'right' }
+    ];
+
+    const SUMMARY_HEADERS = [
+      { text: 'Player', align: 'left' },
+      { text: 'Total Pts', align: 'right' },
+      { text: 'Net ±', align: 'right' },
+      { text: 'Strikes', align: 'center' },
+      { text: 'Pin 10', align: 'center' },
+      { text: 'Pinfall', align: 'center' }
+    ];
+
+    async function exportSessionGif(data) {
+      let GIFLib;
+      try {
+        GIFLib = await loadGifJs();
+      } catch (err) {
+        showToast('GIF export needs network access to load the encoder.');
+        return;
+      }
+      showToast('Rendering GIF…');
+      try {
+        const gif = new GIFLib({
+          workers: 2,
+          quality: 10,
+          width: 900,
+          height: 560,
+          workerScript: 'https://cdnjs.cloudflare.com/ajax/libs/gif.js/0.2.0/gif.worker.js',
+          repeat: 0
+        });
+        data.games.forEach(g => {
+          const rows = computeGameMetrics(g.players).sort((a, b) => b.totalPts - a.totalPts);
+          const canvas = renderTableCanvas({
+            title: `Game ${g.gameNumber}`,
+            subtitle: `${data.name} · 1-2-3 Bowling`,
+            headers: GAME_SCORE_HEADERS,
+            rows: gameScoreRows(rows),
+            scale: 1
+          });
+          gif.addFrame(frameCanvasForGif(canvas), { copy: true, delay: 1500 });
+        });
+        const cum = computeSessionCumulative(data).sort((a, b) => b.netDiff - a.netDiff || b.totalPts - a.totalPts);
+        const finalCanvas = renderTableCanvas({
+          title: 'Final Summary',
+          subtitle: `${data.name} · ${data.games.length} game${data.games.length > 1 ? 's' : ''} · 1-2-3 Bowling`,
+          headers: SUMMARY_HEADERS,
+          rows: summaryRows(cum),
+          scale: 1
+        });
+        gif.addFrame(frameCanvasForGif(finalCanvas), { copy: true, delay: 3000 });
+        gif.on('finished', blob => {
+          downloadBlob(blob, `${safeFileName(data.name)}-games.gif`);
+          showToast('GIF exported');
+        });
+        gif.render();
+      } catch (err) {
+        console.error('GIF export failed:', err);
+        showToast('GIF export failed.');
+      }
+    }
+
+    function exportSessionTablePng(data) {
+      const cum = computeSessionCumulative(data).sort((a, b) => b.totalPts - a.totalPts);
+      const perGame = new Map();
+      data.games.forEach((g, gi) => {
+        computeGameMetrics(g.players).forEach(p => {
+          if (!perGame.has(p.id)) perGame.set(p.id, new Array(data.games.length).fill(null));
+          perGame.get(p.id)[gi] = p.totalPts;
+        });
+      });
+      const headers = [
+        { text: 'Player', align: 'left' },
+        ...data.games.map(g => ({ text: `G${g.gameNumber}`, align: 'center' })),
+        { text: 'Cumulative', align: 'right' },
+        { text: 'Net ±', align: 'right' }
+      ];
+      const rows = cum.map(p => {
+        const games = perGame.get(p.id) || [];
+        return [
+          { text: p.name, align: 'left', bold: true },
+          ...games.map(v => ({ text: v === null ? '—' : String(v), align: 'center' })),
+          { text: String(p.totalPts), align: 'right', bold: true },
+          { text: formatSigned(p.netDiff), align: 'right', bold: true, color: signedColor(p.netDiff) }
+        ];
+      });
+      const canvas = renderTableCanvas({
+        title: data.name,
+        subtitle: `Individual games · final column is cumulative points · ${data.games.length} game${data.games.length > 1 ? 's' : ''}`,
+        headers,
+        rows,
+        scale: 2
+      });
+      canvas.toBlob(blob => {
+        if (blob) {
+          downloadBlob(blob, `${safeFileName(data.name)}-games-table.png`);
+          showToast('Table exported');
+        }
+      }, 'image/png');
+    }
+
+    function exportSessionSummaryPng(data) {
+      const cum = computeSessionCumulative(data).sort((a, b) => b.netDiff - a.netDiff || b.totalPts - a.totalPts);
+      const canvas = renderTableCanvas({
+        title: data.name,
+        subtitle: `Session summary · ${data.games.length} game${data.games.length > 1 ? 's' : ''}${data.timestamp ? ' · ' + new Date(data.timestamp).toLocaleDateString([], { month: 'short', day: 'numeric', year: 'numeric' }) : ''}`,
+        headers: SUMMARY_HEADERS,
+        rows: summaryRows(cum),
+        scale: 2
+      });
+      canvas.toBlob(blob => {
+        if (blob) {
+          downloadBlob(blob, `${safeFileName(data.name)}-summary.png`);
+          showToast('Summary exported');
+        }
+      }, 'image/png');
+    }
+
     function renderHistoryTab() {
       const adminControls = document.getElementById('historyAdminControls');
       if (adminControls) adminControls.classList.toggle('hidden', !isDeveloper());
       const sessions = state.sessionsHistory || [];
       const allGames = sessions.flatMap(s =>
-        (s.games || []).map(g => ({ ...g, sessionName: s.name, sessionNumber: s.sessionNumber }))
+        (s.games || []).map(g => ({ ...g, sessionName: s.name, sessionNumber: s.sessionNumber, sessionId: s.id, sessionTimestamp: s.timestamp }))
       );
 
-      // Populate player filter dropdown
-      const allUniqueNames = Array.from(new Set(
-        allGames.flatMap(g => (g.results || []).map(r => r.name.trim()))
-      )).sort((a, b) => a.localeCompare(b));
+      // Player identity maps (UUID-keyed): latest display name per player id.
+      const { keyToLatestName } = buildPlayerIdentityMaps(allGames);
+      const allPlayerKeys = Array.from(keyToLatestName.keys()).sort((a, b) =>
+        (keyToLatestName.get(a) || '').localeCompare(keyToLatestName.get(b) || ''));
+
+      // Populate player filter dropdown (values are player UUID keys)
       const filterSelect = document.getElementById('historyPlayerFilter');
       if (filterSelect) {
-        const currentFilter = state.historyPlayerFilter || '';
+        let currentFilter = state.historyPlayerFilter || '';
+        // Migrate a legacy stored display name to its player key
+        if (currentFilter && !keyToLatestName.has(currentFilter)) {
+          const byName = allPlayerKeys.find(k => (keyToLatestName.get(k) || '').toLowerCase() === currentFilter.toLowerCase());
+          currentFilter = byName || '';
+          state.historyPlayerFilter = currentFilter;
+        }
         filterSelect.innerHTML = [
           `<option value="">All Players</option>`,
-          ...allUniqueNames.map(n => `<option value="${escapeHtml(n)}">${escapeHtml(n)}</option>`)
+          ...allPlayerKeys.map(k => `<option value="${escapeHtml(k)}">${escapeHtml(keyToLatestName.get(k) || k)}</option>`)
         ].join('');
-        filterSelect.value = allUniqueNames.includes(currentFilter) ? currentFilter : '';
+        filterSelect.value = keyToLatestName.has(currentFilter) ? currentFilter : '';
         state.historyPlayerFilter = filterSelect.value;
       }
 
-      const selectedName = state.historyPlayerFilter || '';
+      const selectedKey = state.historyPlayerFilter || '';
+      const selectedName = selectedKey ? (keyToLatestName.get(selectedKey) || '') : '';
       const kpis = document.getElementById('historyKpis');
       const rivalCard = document.getElementById('playerRivalCard');
 
@@ -1553,10 +1958,11 @@
 
       allGames.forEach(g => {
         (g.results || []).forEach(r => {
-          const key = r.name.trim();
+          const key = playerKeyForResult(r);
           if (!playerMap.has(key)) {
             playerMap.set(key, {
-              name: key,
+              key,
+              name: keyToLatestName.get(key) || (r.name || '').trim(),
               games: 0,
               totalPts: 0,
               totalPinfall: 0,
@@ -1584,8 +1990,8 @@
         });
       });
 
-      const selectedAgg = selectedName ? playerMap.get(selectedName) : null;
-      if (selectedName && selectedAgg) {
+      const selectedAgg = selectedKey ? playerMap.get(selectedKey) : null;
+      if (selectedKey && selectedAgg) {
         const avgPts = selectedAgg.games > 0 ? (selectedAgg.totalPts / selectedAgg.games).toFixed(1) : '0.0';
         const avgPin = selectedAgg.pinfallCount > 0 ? (selectedAgg.totalPinfall / selectedAgg.pinfallCount).toFixed(1) : '—';
         kpis.innerHTML = `
@@ -1611,15 +2017,16 @@
         const h2hMap = new Map();
         allGames.forEach(g => {
           const results = g.results || [];
-          const me = results.find(r => r.name.trim() === selectedName);
+          const me = results.find(r => playerKeyForResult(r) === selectedKey);
           if (!me) return;
           results.forEach(opp => {
-            const oppName = opp.name.trim();
-            if (oppName === selectedName) return;
-            if (!h2hMap.has(oppName)) {
-              h2hMap.set(oppName, { name: oppName, games: 0, net: 0, wins: 0, losses: 0, ties: 0 });
+            const oppKey = playerKeyForResult(opp);
+            if (oppKey === selectedKey) return;
+            const oppName = keyToLatestName.get(oppKey) || (opp.name || '').trim();
+            if (!h2hMap.has(oppKey)) {
+              h2hMap.set(oppKey, { name: oppName, games: 0, net: 0, wins: 0, losses: 0, ties: 0 });
             }
-            const rec = h2hMap.get(oppName);
+            const rec = h2hMap.get(oppKey);
             const diff = me.totalPts - opp.totalPts;
             rec.games += 1;
             rec.net += diff;
@@ -1695,7 +2102,7 @@
       }
 
       const leaderboardAll = Array.from(playerMap.values()).sort((a, b) => b.netDiff - a.netDiff || b.totalPts - a.totalPts);
-      const leaderboard = selectedName ? leaderboardAll.filter(p => p.name === selectedName) : leaderboardAll;
+      const leaderboard = selectedKey ? leaderboardAll.filter(p => p.key === selectedKey) : leaderboardAll;
       const tbody = document.getElementById('lifetimeTableBody');
       if (leaderboard.length === 0) {
         tbody.innerHTML = `<tr><td colspan="9" class="py-6 text-center text-slate-400">No saved sessions yet.</td></tr>`;
@@ -1723,8 +2130,8 @@
       if (sessions.length === 0) {
         list.innerHTML = `<p class="text-sm text-slate-400">Completed sessions and their games will appear here with full ± breakdowns.</p>`;
       } else {
-        const filteredSessions = selectedName
-          ? [...sessions].reverse().filter(s => (s.games || []).some(g => (g.results || []).some(r => r.name.trim() === selectedName)))
+        const filteredSessions = selectedKey
+          ? [...sessions].reverse().filter(s => (s.games || []).some(g => (g.results || []).some(r => playerKeyForResult(r) === selectedKey)))
           : [...sessions].reverse();
         list.innerHTML = filteredSessions.length === 0
           ? `<p class="text-sm text-slate-400">No saved sessions found for ${escapeHtml(selectedName)}.</p>`
@@ -1746,8 +2153,8 @@
           if (viewMode === 'cumulative') {
             const norm = normalizeHistoricSessionForSettlement(s);
             let cumRows = computeSessionCumulative(norm).sort((a, b) => b.netDiff - a.netDiff || b.totalPts - a.totalPts);
-            if (selectedName) {
-              cumRows = cumRows.filter(p => p.name.trim() === selectedName);
+            if (selectedKey) {
+              cumRows = cumRows.filter(p => p.id === selectedKey);
             }
             bodyHtml = `
               <div class="overflow-x-auto rounded-xl border border-slate-800/90">
@@ -1781,8 +2188,8 @@
             const gIdx = Number(viewMode.replace('game_', '')) || 0;
             const g = sGames[gIdx];
             let gRows = [...((g && g.results) || [])].sort((a, b) => b.totalPts - a.totalPts);
-            if (selectedName) {
-              gRows = gRows.filter(r => r.name.trim() === selectedName);
+            if (selectedKey) {
+              gRows = gRows.filter(r => playerKeyForResult(r) === selectedKey);
             }
             bodyHtml = `
               <div class="overflow-x-auto rounded-xl border border-slate-800/90">
@@ -1834,7 +2241,93 @@
         }).join('');
       }
 
+      renderHistoryGameInspector(allGames);
       renderTrendsChart(allGames);
+    }
+
+    function renderHistoryGameInspector(allGames) {
+      const select = document.getElementById('historyGameSelect');
+      const detail = document.getElementById('historyGameDetail');
+      if (!select || !detail) return;
+      if (allGames.length === 0) {
+        select.innerHTML = `<option value="">No saved games yet</option>`;
+        detail.innerHTML = `<p class="text-sm text-slate-400">Completed sessions and their games will appear here.</p>`;
+        return;
+      }
+      const opts = [];
+      for (let i = allGames.length - 1; i >= 0; i--) {
+        const g = allGames[i];
+        const dateStr = g.sessionTimestamp
+          ? new Date(g.sessionTimestamp).toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })
+          : '';
+        opts.push(`<option value="${i}">${escapeHtml(g.sessionName)} · Game ${g.gameNumber}${dateStr ? ' · ' + escapeHtml(dateStr) : ''}</option>`);
+      }
+      select.innerHTML = `<option value="">Select a game…</option>` + opts.join('');
+      const selVal = state.historyGameKey || '';
+      select.value = selVal !== '' && allGames[Number(selVal)] ? selVal : '';
+      if (select.value === '') {
+        state.historyGameKey = '';
+        detail.innerHTML = `<p class="text-sm text-slate-400">Pick a game above to see its scores and running cumulative totals.</p>`;
+        return;
+      }
+      const flatIdx = Number(select.value);
+      const g = allGames[flatIdx];
+      const selectedKey = state.historyPlayerFilter || '';
+      // Running cumulative totals up to and including this game
+      const cumMap = new Map();
+      for (let i = 0; i <= flatIdx; i++) {
+        (allGames[i].results || []).forEach(r => {
+          const key = playerKeyForResult(r);
+          if (!cumMap.has(key)) cumMap.set(key, { pts: 0, net: 0 });
+          const c = cumMap.get(key);
+          c.pts += r.totalPts;
+          c.net += r.netDiff;
+        });
+      }
+      let rows = [...(g.results || [])].sort((a, b) => b.totalPts - a.totalPts);
+      if (selectedKey) rows = rows.filter(r => playerKeyForResult(r) === selectedKey);
+      const dateStr = g.sessionTimestamp
+        ? new Date(g.sessionTimestamp).toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })
+        : '';
+      detail.innerHTML = `
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="px-2.5 py-0.5 rounded-md bg-emerald-500/15 text-emerald-300 text-xs font-bold">${escapeHtml(g.sessionName)}</span>
+          <span class="text-xs text-slate-400">Game ${g.gameNumber}${dateStr ? ' · ' + escapeHtml(dateStr) : ''} · cumulative totals include every saved game up to this one</span>
+        </div>
+        <div class="overflow-x-auto rounded-xl border border-slate-800/90">
+          <table class="w-full text-left border-collapse text-xs">
+            <thead>
+              <tr class="bg-slate-950/80 border-b border-slate-800 text-[10px] uppercase tracking-wider text-slate-400">
+                <th class="py-2 px-3">Player</th>
+                <th class="py-2 px-2 text-center">Strikes</th>
+                <th class="py-2 px-2 text-center">Pin 10</th>
+                <th class="py-2 px-2 text-center">Game Score</th>
+                <th class="py-2 px-2 text-right">Game Pts</th>
+                <th class="py-2 px-2 text-right">Game ±</th>
+                <th class="py-2 px-2 text-right">Cumulative Pts</th>
+                <th class="py-2 px-3 text-right">Cumulative ±</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-800/70">
+              ${rows.map(r => {
+                const cum = cumMap.get(playerKeyForResult(r)) || { pts: 0, net: 0 };
+                return `
+                  <tr>
+                    <td class="py-2 px-3 font-semibold text-white">${escapeHtml(r.name)}</td>
+                    <td class="py-2 px-2 text-center text-emerald-300">${r.strikes}</td>
+                    <td class="py-2 px-2 text-center text-amber-300">${r.pin10}</td>
+                    <td class="py-2 px-2 text-center font-semibold text-sky-300">${r.scoreNum !== null && r.scoreNum !== undefined ? `${r.scoreNum}${r.isHighPinfall ? ' ★' : ''}` : '—'}</td>
+                    <td class="py-2 px-2 text-right font-bold text-white">${r.totalPts}</td>
+                    <td class="py-2 px-2 text-right font-extrabold ${signedClass(r.netDiff)}">${formatSigned(r.netDiff)}</td>
+                    <td class="py-2 px-2 text-right font-bold text-white">${cum.pts}</td>
+                    <td class="py-2 px-3 text-right font-extrabold ${signedClass(cum.net)}">${formatSigned(cum.net)}</td>
+                  </tr>
+                `;
+              }).join('')}
+            </tbody>
+          </table>
+        </div>
+      `;
     }
 
     function renderTrendsChart(allGames) {
@@ -1852,15 +2345,17 @@
 
       const metric = document.getElementById('trendMetricSelect').value;
       const labels = allGames.map(g => `S${g.sessionNumber}·G${g.gameNumber}`);
-      const selectedName = state.historyPlayerFilter || '';
-      const allNames = selectedName
-        ? [selectedName]
-        : Array.from(new Set(allGames.flatMap(g => (g.results || []).map(r => r.name.trim()))));
+      const { keyToLatestName } = buildPlayerIdentityMaps(allGames);
+      const selectedKey = state.historyPlayerFilter || '';
+      const allKeys = selectedKey
+        ? [selectedKey]
+        : Array.from(keyToLatestName.keys());
 
-      const datasets = allNames.map((name, idx) => {
+      const datasets = allKeys.map((key, idx) => {
+        const name = keyToLatestName.get(key) || key;
         let runningNet = 0;
         const data = allGames.map(g => {
-          const found = (g.results || []).find(r => r.name.trim() === name);
+          const found = (g.results || []).find(r => playerKeyForResult(r) === key);
           if (!found) return metric === 'cumNet' ? runningNet : null;
           if (metric === 'cumNet') {
             runningNet += found.netDiff;
@@ -2468,6 +2963,7 @@
             games: playedGames.map(g => ({
               gameNumber: g.gameNumber,
               results: computeGameMetrics(g.players).map(p => ({
+                id: p.id,
                 name: p.name,
                 strikes: p.strikes,
                 pin10: p.pin10,
@@ -2498,13 +2994,14 @@
     });
 
     // Session Closure Summary Modal
-    let lastClosedSummaryText = '';
+    let lastClosedSession = null;
     function openSessionSummaryModal(archivedSession) {
       const modal = document.getElementById('sessionSummaryModal');
       const titleEl = document.getElementById('summaryModalTitle');
       const subEl = document.getElementById('summaryModalSubtitle');
       const bodyEl = document.getElementById('sessionSummaryBody');
       if (!modal || !bodyEl) return;
+      lastClosedSession = archivedSession;
 
       const norm = normalizeHistoricSessionForSettlement(archivedSession);
       const cumRows = computeSessionCumulative(norm).sort((a, b) => b.netDiff - a.netDiff || b.totalPts - a.totalPts);
@@ -2569,19 +3066,6 @@
 
       bodyEl.innerHTML = cumTableHtml + `<div class="space-y-3"><h4 class="text-xs font-bold uppercase tracking-wider text-slate-400">Per-Game Breakdown</h4>${perGameHtml}</div>`;
 
-      lastClosedSummaryText = [
-        `🎳 1-2-3 Bowling — ${archivedSession.name} (${(archivedSession.games || []).length} Games)`,
-        '',
-        'CUMULATIVE STANDINGS:',
-        ...cumRows.map(p => `${p.name}: ${p.totalPts} pts (${formatSigned(p.netDiff)}) | ${p.strikes}X, ${p.pin10} P10, Pinfall ${p.pinfallGames > 0 ? p.totalPinfall : '—'}`),
-        '',
-        'PER-GAME BREAKDOWN:',
-        ...(archivedSession.games || []).flatMap(g => [
-          `Game ${g.gameNumber}:`,
-          ...[...(g.results || [])].sort((a, b) => b.totalPts - a.totalPts).map(r => `  ${r.name}: ${r.totalPts} pts (${formatSigned(r.netDiff)}) | ${r.strikes}X, ${r.pin10} P10, Score ${r.scoreNum ?? '—'}`)
-        ])
-      ].join('\n');
-
       modal.classList.remove('hidden');
     }
 
@@ -2591,53 +3075,73 @@
     document.getElementById('doneSummaryModalBtn').addEventListener('click', () => {
       document.getElementById('sessionSummaryModal').classList.add('hidden');
     });
-    document.getElementById('copyClosedSummaryBtn').addEventListener('click', () => {
-      if (!lastClosedSummaryText) return;
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(lastClosedSummaryText).then(() => showToast('Copied full session summary!')).catch(() => fallbackCopy(lastClosedSummaryText));
-      } else {
-        fallbackCopy(lastClosedSummaryText);
-      }
+    document.getElementById('copyClosedSummaryBtn').addEventListener('click', (e) => {
+      if (!lastClosedSession) return;
+      openExportMenu(e.currentTarget, normalizeSessionForExport(lastClosedSession, true), 'modal');
     });
 
-    // Settlement Tab Listeners
-    document.getElementById('settleSessionSelect').addEventListener('change', (e) => {
-      state.settleSessionId = e.target.value;
-      state.settleScope = 'session';
-      saveState(false);
-      renderSettlementTab();
+    // Settlement Export (replaces the old Copy Summary)
+    let exportMenuSession = null;
+    let exportMenuAnchor = null;
+
+    function hideExportMenu() {
+      const menu = document.getElementById('exportMenu');
+      if (menu) menu.classList.add('hidden');
+      exportMenuSession = null;
+      exportMenuAnchor = null;
+    }
+
+    function openExportMenu(anchorEl, sessionData, anchorId) {
+      const menu = document.getElementById('exportMenu');
+      if (!menu) return;
+      if (!menu.classList.contains('hidden') && exportMenuAnchor === anchorId) {
+        hideExportMenu();
+        return;
+      }
+      if (!sessionData || sessionData.games.length === 0) {
+        showToast('No concluded games to export yet.');
+        return;
+      }
+      exportMenuSession = sessionData;
+      exportMenuAnchor = anchorId;
+      const sub = document.getElementById('exportMenuSubtitle');
+      if (sub) sub.textContent = `${sessionData.name} · ${sessionData.games.length} game${sessionData.games.length > 1 ? 's' : ''}`;
+      const r = anchorEl.getBoundingClientRect();
+      menu.classList.remove('hidden');
+      const menuW = 288;
+      let left = Math.min(r.left, window.innerWidth - menuW - 12);
+      left = Math.max(12, left);
+      let top = r.bottom + 8;
+      if (top + 320 > window.innerHeight) top = Math.max(12, r.top - 328);
+      menu.style.left = left + 'px';
+      menu.style.top = top + 'px';
+    }
+
+    document.getElementById('exportSettlementBtn').addEventListener('click', (e) => {
+      const sess = getMostRecentEndedSession();
+      if (!sess) {
+        showToast('No ended session to export yet.');
+        return;
+      }
+      openExportMenu(e.currentTarget, normalizeSessionForExport(sess, true), 'settlement');
     });
 
-    document.getElementById('settleScopeSelect').addEventListener('change', (e) => {
-      state.settleScope = e.target.value;
-      saveState(false);
-      renderSettlementTab();
+    document.getElementById('exportMenu').addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-export-kind]');
+      if (!btn || !exportMenuSession) return;
+      const kind = btn.dataset.exportKind;
+      const data = exportMenuSession;
+      hideExportMenu();
+      if (kind === 'gif') exportSessionGif(data);
+      else if (kind === 'table') exportSessionTablePng(data);
+      else if (kind === 'summary') exportSessionSummaryPng(data);
     });
 
-    document.getElementById('copySettlementBtn').addEventListener('click', () => {
-      const { sess } = getSelectedSettlementSession();
-      let lines = [];
-      if (state.settleScope === 'session') {
-        const rows = computeSessionCumulative(sess).sort((a, b) => b.totalPts - a.totalPts);
-        lines = [
-          `🎳 1-2-3 Bowling — ${sess.name} (${sess.games.length} Game${sess.games.length > 1 ? 's' : ''})`,
-          ...rows.map(p => `${p.name}: ${p.totalPts} pts (${formatSigned(p.netDiff)}) | ${p.strikes}X, ${p.pin10} P10, Pinfall ${p.pinfallGames > 0 ? p.totalPinfall : '—'}`)
-        ];
-      } else {
-        const gIdx = Number(state.settleScope.replace('game_', '')) || 0;
-        const g = sess.games[gIdx] || sess.games[0];
-        const rows = computeGameMetrics(g.players).sort((a, b) => b.totalPts - a.totalPts);
-        lines = [
-          `🎳 1-2-3 Bowling — ${sess.name} · Game ${g.gameNumber}`,
-          ...rows.map(p => `${p.name}: ${p.totalPts} pts (${formatSigned(p.netDiff)}) | ${p.strikes}X, ${p.pin10} P10, Score ${p.scoreNum ?? '—'}`)
-        ];
-      }
-      const text = lines.join('\n');
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(text).then(() => showToast('Copied ± summary!')).catch(() => fallbackCopy(text));
-      } else {
-        fallbackCopy(text);
-      }
+    document.addEventListener('click', (e) => {
+      const menu = document.getElementById('exportMenu');
+      if (!menu || menu.classList.contains('hidden')) return;
+      if (e.target.closest('#exportMenu') || e.target.closest('#exportSettlementBtn') || e.target.closest('#copyClosedSummaryBtn')) return;
+      hideExportMenu();
     });
 
     function fallbackCopy(text) {
@@ -2668,6 +3172,12 @@
         (s.games || []).map(g => ({ ...g, sessionName: s.name, sessionNumber: s.sessionNumber }))
       );
       renderTrendsChart(allGames);
+    });
+
+    document.getElementById('historyGameSelect').addEventListener('change', (e) => {
+      state.historyGameKey = e.target.value;
+      saveState(false);
+      renderHistoryTab();
     });
 
     document.getElementById('loggedGamesList').addEventListener('change', (e) => {
@@ -2896,6 +3406,10 @@
       const sess = state.currentSession;
       const rIdx = sess.roster.findIndex(p => p.id === currentUser.uid);
       if (rIdx !== -1) {
+        const oldName = sess.roster[rIdx].name;
+        if (oldName && oldName.trim().toLowerCase() !== newName.toLowerCase()) {
+          recordPlayerAlias(currentUser.uid, oldName);
+        }
         sess.roster[rIdx].name = newName;
         sess.games.forEach(g => {
           const gp = g.players.find(p => p.id === currentUser.uid);
